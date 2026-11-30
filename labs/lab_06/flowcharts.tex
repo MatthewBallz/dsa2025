@@ -1,0 +1,127 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[margin=17mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{DejaVu Sans}
+\usepackage{amsfonts}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta}
+\pagestyle{empty}
+
+\tikzset{
+  block/.style={draw, minimum height=7mm, align=center, inner sep=3pt},
+  terminal/.style={block, rounded corners, fill=red!15},
+  io/.style={block, trapezium, trapezium left angle=70,
+             trapezium right angle=110, fill=blue!15},
+  process/.style={block, rectangle, fill=orange!20},
+  decision/.style={block, diamond, aspect=3, fill=green!15},
+  arrow/.style={-{Stealth}, thick}
+}
+
+\begin{document}
+
+\section*{Вычисление биномиального коэффициента}
+\centerline{\begin{tikzpicture}
+  \node[terminal] (start) at (0,0) {Начало};
+  \node[io] (input) at (0,-1) {$n$, $k$, способ вычисления $F$};
+  \node[decision] (check) at (0,-2.6) {$n,k \in \mathbb{Z}$ и $0\le k\le n$?};
+  \node[io] (error) at (6.3,-2.6) {Ошибка};
+  \node[process] (calc) at (0,-4.5) {$c \gets F(n) \mathbin{//} (F(k) F(n-k))$};
+  \node[io] (result) at (0,-5.5) {Вернуть $c$};
+  \node[terminal] (end) at (0,-6.5) {Конец};
+  \draw[arrow] (start) -- (input);
+  \draw[arrow] (input) -- (check);
+  \draw[arrow] (check) -- node[above]{нет} (error);
+  \draw[arrow] (check) -- node[right]{да} (calc);
+  \draw[arrow] (calc) -- (result);
+  \draw[arrow] (result) -- (end);
+  \draw[arrow] (error.south) |- (end.east);
+\end{tikzpicture}}
+
+\section*{Рекурсивный факториал}
+\centerline{\begin{tikzpicture}
+  \node[terminal] (start) at (0,0) {Начало $F(n)$};
+  \node[io] (input) at (0,-1) {$n$};
+  \node[decision] (zero) at (0,-2.2) {$n = 0$?};
+  \node[process] (one) at (4.4,-2.2) {$r \gets 1$};
+  \node[process] (calc) at (0,-3.6) {$r \gets n \cdot F(n-1)$};
+  \node[io] (result) at (0,-4.6) {Вернуть $r$};
+  \node[terminal] (end) at (0,-5.6) {Конец};
+  \draw[arrow] (start) -- (input);
+  \draw[arrow] (input) -- (zero);
+  \draw[arrow] (zero) -- node[above]{да} (one);
+  \draw[arrow] (zero) -- node[right]{нет} (calc);
+  \draw[arrow] (calc) -- (result);
+  \draw[arrow] (one.south) |- (result.east);
+  \draw[arrow] (result) -- (end);
+\end{tikzpicture}}
+
+\section*{Итеративный факториал}
+\centerline{\begin{tikzpicture}
+  \node[terminal] (start) at (0,0) {Начало $F(n)$};
+  \node[io] (input) at (0,-1) {$n$};
+  \node[process] (init) at (0,-2) {$r \gets 1$, $i \gets 2$};
+  \node[decision] (check) at (0,-3.3) {$i\le n$?};
+  \node[io] (result) at (4.4,-3.3) {Вернуть $r$};
+  \node[process] (step) at (0,-4.7) {$r \gets r \cdot i$, $i \gets i + 1$};
+  \node[terminal] (end) at (4.4,-4.7) {Конец};
+  \draw[arrow] (start) -- (input);
+  \draw[arrow] (input) -- (init);
+  \draw[arrow] (init) -- (check);
+  \draw[arrow] (check) -- node[above]{нет} (result);
+  \draw[arrow] (check) -- node[right]{да} (step);
+  \draw[arrow] (step.west) -- (-3,-4.7) |- (check.west);
+  \draw[arrow] (result) -- (end);
+\end{tikzpicture}}
+
+\newpage
+
+\section*{Рекурсия с ручным кешем}
+\centerline{\begin{tikzpicture}
+  \node[terminal] (start) at (0,0) {Начало $F(n)$};
+  \node[io] (input) at (0,-1) {$n$};
+  \node[decision] (cached) at (0,-2.6) {$n$ есть в словаре $D$?};
+  \node[io] (hit) at (5.6,-2.6) {Вернуть $D[n]$};
+  \node[decision] (zero) at (0,-4.6) {$n = 0$?};
+  \node[io] (one) at (5.6,-4.6) {Вернуть $1$};
+  \node[process] (store) at (0,-6) {$D[n] \gets n \cdot F(n-1)$};
+  \node[io] (result) at (0,-7) {Вернуть $D[n]$};
+  \node[terminal] (end) at (0,-8) {Конец};
+  \draw[arrow] (start) -- (input);
+  \draw[arrow] (input) -- (cached);
+  \draw[arrow] (cached) -- node[above]{да} (hit);
+  \draw[arrow] (cached) -- node[right]{нет} (zero);
+  \draw[arrow] (zero) -- node[above]{да} (one);
+  \draw[arrow] (zero) -- node[right]{нет} (store);
+  \draw[arrow] (store) -- (result);
+  \draw[arrow] (result) -- (end);
+  \draw[thick] (hit.east) -- (8.1,-2.6) |- (7.7,-8);
+  \draw[arrow] (one.east) -- (7.7,-4.6) |- (end.east);
+  \fill (7.7,-8) circle (1.5pt);
+\end{tikzpicture}}
+
+\section*{Рекурсия с декоратором \texttt{@cache}}
+\centerline{\begin{tikzpicture}
+  \node[terminal] (start) at (0,0) {Начало $F(n)$};
+  \node[io] (input) at (0,-1) {$n$};
+  \node[decision] (cached) at (0,-2.6) {$n$ есть в кеше $D$?};
+  \node[io] (hit) at (5.6,-2.6) {Вернуть $D[n]$};
+  \node[decision] (zero) at (0,-4.6) {$n = 0$?};
+  \node[process] (one) at (5.6,-4.6) {$r \gets 1$};
+  \node[process] (calc) at (0,-6) {$r \gets n \cdot F(n-1)$};
+  \node[process] (store) at (0,-7) {$D[n] \gets r$};
+  \node[io] (result) at (0,-8) {Вернуть $r$};
+  \node[terminal] (end) at (0,-9) {Конец};
+  \draw[arrow] (start) -- (input);
+  \draw[arrow] (input) -- (cached);
+  \draw[arrow] (cached) -- node[above]{да} (hit);
+  \draw[arrow] (cached) -- node[right]{нет} (zero);
+  \draw[arrow] (zero) -- node[above]{да} (one);
+  \draw[arrow] (zero) -- node[right]{нет} (calc);
+  \draw[arrow] (calc) -- (store);
+  \draw[arrow] (one.south) |- (store.east);
+  \draw[arrow] (store) -- (result);
+  \draw[arrow] (result) -- (end);
+  \draw[arrow] (hit.east) -- (8.1,-2.6) |- (end.east);
+\end{tikzpicture}}
+
+\end{document}
